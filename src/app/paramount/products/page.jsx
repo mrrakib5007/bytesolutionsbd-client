@@ -20,6 +20,7 @@ import {
 import toast from "react-hot-toast";
 import Loading from "@/components/Loading";
 import ProductModal from "./ProductModal";
+import { revalidateProductsCache } from "@/app/actions/revalidate";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -34,6 +35,7 @@ export default function AdminProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [togglingId, setTogglingId] = useState(null);
+  const [togglingStockId, setTogglingStockId] = useState(null);
 
   // Modals state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -134,9 +136,12 @@ export default function AdminProductsPage() {
         selectedCategory === "All" || p.category === selectedCategory;
 
       const isActive = p.isActive !== false;
+      const isOutOfStock = Boolean(p.isOutOfStock);
       const matchesStatus =
         selectedStatus === "All" ||
         (selectedStatus === "Active" && isActive) ||
+        (selectedStatus === "InStock" && isActive && !isOutOfStock) ||
+        (selectedStatus === "OutOfStock" && isOutOfStock) ||
         (selectedStatus === "Inactive" && !isActive);
 
       return matchesSearch && matchesCategory && matchesStatus;
@@ -172,6 +177,8 @@ export default function AdminProductsPage() {
         )
       );
 
+      await revalidateProductsCache(product.slug);
+
       toast.success(
         `"${product.title}" is now ${
           nextStatus ? "active and visible" : "deactivated and hidden"
@@ -181,6 +188,50 @@ export default function AdminProductsPage() {
       toast.error(err.message || "Could not toggle product status.");
     } finally {
       setTogglingId(null);
+    }
+  };
+
+  // Toggle Out of Stock ON/OFF without hiding product
+  const handleToggleStock = async (product) => {
+    const targetId = product._id || product.id;
+    if (!targetId || togglingStockId) return;
+
+    const nextOutOfStock = !Boolean(product.isOutOfStock);
+
+    try {
+      setTogglingStockId(targetId);
+      const res = await fetch(
+        `${API_BASE_URL}/admin/products/${targetId}/toggle-stock`,
+        {
+          method: "PATCH",
+          credentials: "include",
+        }
+      );
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Failed to toggle stock status.");
+      }
+
+      setProducts((prev) =>
+        prev.map((p) =>
+          (p._id || p.id) === targetId
+            ? { ...p, isOutOfStock: nextOutOfStock }
+            : p
+        )
+      );
+
+      await revalidateProductsCache(product.slug);
+
+      toast.success(
+        `"${product.title}" is now ${
+          nextOutOfStock ? "marked as Stock Out" : "back In Stock"
+        }.`
+      );
+    } catch (err) {
+      toast.error(err.message || "Could not toggle stock status.");
+    } finally {
+      setTogglingStockId(null);
     }
   };
 
@@ -218,6 +269,8 @@ export default function AdminProductsPage() {
         throw new Error(data.message || "Failed to delete product.");
       }
 
+      await revalidateProductsCache(deleteTarget.slug);
+
       toast.success(`"${deleteTarget.title}" deleted successfully!`);
       setProducts((prev) =>
         prev.filter((p) => (p._id || p.id) !== targetId)
@@ -249,6 +302,11 @@ export default function AdminProductsPage() {
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">
               {products.filter((p) => p.isActive !== false).length} Active
             </span>
+            {products.some((p) => Boolean(p.isOutOfStock)) && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700 border border-gray-300">
+                {products.filter((p) => Boolean(p.isOutOfStock)).length} Stock Out
+              </span>
+            )}
             {products.some((p) => p.isActive === false) && (
               <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                 {products.filter((p) => p.isActive === false).length} Deactivated
@@ -330,6 +388,8 @@ export default function AdminProductsPage() {
           >
             <option value="All">All Status</option>
             <option value="Active">Active in Store</option>
+            <option value="InStock">In Stock</option>
+            <option value="OutOfStock">Stock Out</option>
             <option value="Inactive">Deactivated (Hidden)</option>
           </select>
         </div>
@@ -451,6 +511,11 @@ export default function AdminProductsPage() {
                         >
                           {product.isActive !== false ? "Active" : "Deactivated"}
                         </span>
+                        {product.isOutOfStock && (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-200 text-gray-700 border border-gray-300">
+                            Stock Out
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -484,24 +549,46 @@ export default function AdminProductsPage() {
                   </div>
 
                   {/* Actions Footer */}
-                  <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
-                    <div className="flex items-center gap-2">
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={product.isActive !== false}
-                          onChange={() => handleToggleStatus(product)}
-                          disabled={togglingId === (product._id || product.id)}
-                          className="sr-only peer"
-                        />
-                        <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-(--primary) peer-disabled:opacity-50" />
-                      </label>
-                      <span className="text-[11px] font-semibold text-gray-600">
-                        {product.isActive !== false ? "Active" : "Hidden"}
-                      </span>
+                  <div className="space-y-2.5 border-t border-gray-100 pt-2.5">
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <div className="flex items-center gap-2">
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={product.isActive !== false}
+                            onChange={() => handleToggleStatus(product)}
+                            disabled={togglingId === (product._id || product.id)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-(--primary) peer-disabled:opacity-50" />
+                        </label>
+                        <span className="text-[11px] font-semibold text-gray-600">
+                          {product.isActive !== false ? "Visible" : "Hidden"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(product.isOutOfStock)}
+                            onChange={() => handleToggleStock(product)}
+                            disabled={togglingStockId === (product._id || product.id)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-gray-700 peer-disabled:opacity-50" />
+                        </label>
+                        <span
+                          className={`text-[11px] font-bold ${
+                            product.isOutOfStock ? "text-gray-700" : "text-gray-500"
+                          }`}
+                        >
+                          {product.isOutOfStock ? "Stock Out: ON" : "Stock Out: OFF"}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-end gap-1.5">
                       <Link
                         href={`/products/${product.slug}`}
                         target="_blank"
@@ -540,12 +627,12 @@ export default function AdminProductsPage() {
             <div className="w-full overflow-hidden">
               <table className="w-full text-left border-collapse table-fixed">
                 <colgroup>
-                  <col className="w-[30%]" />
+                  <col className="w-[28%]" />
                   <col className="w-[16%]" />
-                  <col className="w-[16%]" />
-                  <col className="w-[11%]" />
-                  <col className="w-[13%]" />
                   <col className="w-[14%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[19%]" />
+                  <col className="w-[13%]" />
                 </colgroup>
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50/70 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
@@ -553,7 +640,7 @@ export default function AdminProductsPage() {
                     <th className="py-3.5 px-4 whitespace-nowrap">Category & Badge</th>
                     <th className="py-3.5 px-4 whitespace-nowrap">Pricing Plans</th>
                     <th className="py-3.5 px-4 whitespace-nowrap">Rating</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">Status & Stock</th>
                     <th className="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
@@ -656,28 +743,60 @@ export default function AdminProductsPage() {
                           </div>
                         </td>
 
-                        {/* Status Toggle & Badge */}
+                        {/* Status & Stock Out Toggles */}
                         <td className="py-4 px-4 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <label className="relative inline-flex items-center cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={product.isActive !== false}
-                                onChange={() => handleToggleStatus(product)}
-                                disabled={togglingId === (product._id || product.id)}
-                                className="sr-only peer"
-                              />
-                              <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-(--primary) peer-disabled:opacity-50" />
-                            </label>
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                                product.isActive !== false
-                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
-                                  : "bg-gray-100 text-gray-500 border border-gray-200"
-                              }`}
-                            >
-                              {product.isActive !== false ? "Active" : "Inactive"}
-                            </span>
+                          <div className="space-y-2">
+                            {/* Visibility Toggle */}
+                            <div className="flex items-center gap-2">
+                              <label
+                                className="relative inline-flex items-center cursor-pointer"
+                                title="Toggle Store Visibility (Active / Hidden)"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={product.isActive !== false}
+                                  onChange={() => handleToggleStatus(product)}
+                                  disabled={togglingId === (product._id || product.id)}
+                                  className="sr-only peer"
+                                />
+                                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-(--primary) peer-disabled:opacity-50" />
+                              </label>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                  product.isActive !== false
+                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                                    : "bg-gray-100 text-gray-500 border border-gray-200"
+                                }`}
+                              >
+                                {product.isActive !== false ? "Active" : "Hidden"}
+                              </span>
+                            </div>
+
+                            {/* Out of Stock Toggle */}
+                            <div className="flex items-center gap-2">
+                              <label
+                                className="relative inline-flex items-center cursor-pointer"
+                                title="Toggle Out of Stock ON / OFF"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(product.isOutOfStock)}
+                                  onChange={() => handleToggleStock(product)}
+                                  disabled={togglingStockId === (product._id || product.id)}
+                                  className="sr-only peer"
+                                />
+                                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-gray-700 peer-disabled:opacity-50" />
+                              </label>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                  product.isOutOfStock
+                                    ? "bg-gray-200 text-gray-700 border border-gray-300"
+                                    : "bg-slate-50 text-slate-600 border border-slate-200"
+                                }`}
+                              >
+                                {product.isOutOfStock ? "Stock Out" : "In Stock"}
+                              </span>
+                            </div>
                           </div>
                         </td>
 

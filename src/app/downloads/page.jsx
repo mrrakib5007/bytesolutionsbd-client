@@ -85,7 +85,7 @@ const breadcrumbsJsonLd = {
 async function getDownloads() {
   try {
     const res = await fetch(`${API_BASE_URL}/downloads`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ["downloads"] },
     });
     if (res.ok) {
       const data = await res.json();

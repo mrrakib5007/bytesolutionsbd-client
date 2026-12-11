@@ -20,6 +20,7 @@ const getBadgeStyle = (badge) =>
 
 export default function ProductCard({ product }) {
   const { addToCart } = useCart();
+  const isOutOfStock = Boolean(product.isOutOfStock);
   const defaultVariant = product.variants?.[0] || {
     id: 1,
     duration: "Standard",
@@ -28,12 +29,17 @@ export default function ProductCard({ product }) {
   };
 
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     addToCart(product, defaultVariant, 1);
   };
 
   return (
     <div
-      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-(--primary)/40 hover:shadow-lg"
+      className={`group flex flex-col justify-between overflow-hidden rounded-2xl border transition-all duration-300 ${
+        isOutOfStock
+          ? "border-neutral-200 bg-neutral-50/70 shadow-2xs"
+          : "border-neutral-200/80 bg-white shadow-xs hover:-translate-y-1 hover:border-(--primary)/40 hover:shadow-lg"
+      }`}
     >
       <div>
         <div className="relative aspect-950/700 w-full overflow-hidden bg-neutral-100 p-2.5">
@@ -47,20 +53,32 @@ export default function ProductCard({ product }) {
               alt={product.title}
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              className={`object-cover transition-transform duration-500 ${
+                isOutOfStock
+                  ? "grayscale opacity-70"
+                  : "group-hover:scale-105"
+              }`}
             />
           </Link>
 
           <div className="pointer-events-none absolute top-4 left-4 z-10 flex flex-wrap items-center gap-1.5">
-            {product.badge && (
-              <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold text-white shadow-xs ${getBadgeStyle(product.badge)}`}>
-                {product.badge}
+            {isOutOfStock ? (
+              <span className="rounded-md bg-neutral-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+                Stock Out
               </span>
-            )}
-            {product.discount && (
-              <span className="rounded-md bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
-                {product.discount}
-              </span>
+            ) : (
+              <>
+                {product.badge && (
+                  <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold text-white shadow-xs ${getBadgeStyle(product.badge)}`}>
+                    {product.badge}
+                  </span>
+                )}
+                {product.discount && (
+                  <span className="rounded-md bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+                    {product.discount}
+                  </span>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -69,19 +87,27 @@ export default function ProductCard({ product }) {
           <div className="flex items-center justify-between gap-2">
             <Link
               href={`/products?category=${encodeURIComponent(product.category || "")}`}
-              className="text-xs font-semibold text-(--primary) hover:underline"
+              className={`text-xs font-semibold hover:underline ${
+                isOutOfStock ? "text-neutral-500" : "text-(--primary)"
+              }`}
             >
               {product.category}
             </Link>
             {defaultVariant.duration && (
-              <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
+              <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-500">
                 {defaultVariant.duration}
               </span>
             )}
           </div>
 
           <Link href={`/products/${product.slug}`}>
-            <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900 transition-colors duration-200 group-hover:text-(--primary)">
+            <h3
+              className={`mt-1 line-clamp-1 text-base font-bold transition-colors duration-200 ${
+                isOutOfStock
+                  ? "text-neutral-500 group-hover:text-neutral-700"
+                  : "text-neutral-900 group-hover:text-(--primary)"
+              }`}
+            >
               {product.title}
             </h3>
           </Link>
@@ -91,8 +117,16 @@ export default function ProductCard({ product }) {
           </p>
 
           <div className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-neutral-700">
-            <FiStar className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-            <span>{product.rating}</span>
+            <FiStar
+              className={`h-3.5 w-3.5 ${
+                isOutOfStock
+                  ? "fill-neutral-300 text-neutral-300"
+                  : "fill-amber-400 text-amber-400"
+              }`}
+            />
+            <span className={isOutOfStock ? "text-neutral-500" : ""}>
+              {product.rating}
+            </span>
             <span className="text-neutral-400 font-normal">
               ({product.reviewsCount})
             </span>
@@ -102,7 +136,11 @@ export default function ProductCard({ product }) {
 
       <div className="flex items-center justify-between border-t border-neutral-100 p-4 pt-3 sm:p-5 sm:pt-3">
         <div className="flex flex-col">
-          <span className="text-lg font-extrabold text-neutral-950 sm:text-xl">
+          <span
+            className={`text-lg font-extrabold sm:text-xl ${
+              isOutOfStock ? "text-neutral-400" : "text-neutral-950"
+            }`}
+          >
             ৳{defaultVariant.price.toFixed(2)}
           </span>
           {defaultVariant.originalPrice && (
@@ -114,11 +152,16 @@ export default function ProductCard({ product }) {
 
         <button
           type="button"
+          disabled={isOutOfStock}
           onClick={handleAddToCart}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md lg:rounded-xl bg-(--primary) px-5 py-2 text-xs font-bold text-white shadow-xs transition-all duration-200 hover:bg-(--primary-hover) active:scale-95 sm:text-sm"
+          className={`inline-flex items-center gap-1.5 rounded-md lg:rounded-xl px-4 py-2 text-xs font-bold shadow-2xs transition-all duration-200 sm:text-sm ${
+            isOutOfStock
+              ? "bg-neutral-200 text-neutral-500 border border-neutral-300 cursor-not-allowed"
+              : "cursor-pointer bg-(--primary) px-5 text-white shadow-xs hover:bg-(--primary-hover) active:scale-95"
+          }`}
         >
           <LuShoppingBag className="h-4 w-4" />
-          <span>Add</span>
+          <span>{isOutOfStock ? "Stock Out" : "Add"}</span>
         </button>
       </div>
     </div>

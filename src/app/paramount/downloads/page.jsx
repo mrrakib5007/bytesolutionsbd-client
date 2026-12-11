@@ -10,11 +10,10 @@ import {
   FiTrash2,
   FiSearch,
   FiRefreshCw,
-  FiExternalLink,
   FiCheckCircle,
   FiAlertCircle,
-  FiLock,
-  FiUnlock,
+  FiEye,
+  FiEyeOff,
   FiMonitor,
   FiActivity,
   FiPackage,
@@ -23,6 +22,7 @@ import { LuLoader } from "react-icons/lu";
 import DownloadModal from "./DownloadModal";
 import DownloadLogsTab from "./DownloadLogsTab";
 import ConfirmModal from "@/components/Shared/ConfirmModal";
+import { revalidateDownloadsCache } from "@/app/actions/revalidate";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const DEFAULT_IMAGE = "https://i.ibb.co.com/Gv1GBtWZ/WA-Sender-Marketing-Tool-Offer.png";
@@ -183,6 +183,8 @@ export default function AdminDownloadsPage() {
         )
       );
 
+      await revalidateDownloadsCache(item.slug);
+
       toast.success(data.message || "Status updated.");
     } catch (err) {
       toast.error(err.message || "Failed to update status.");
@@ -237,6 +239,7 @@ export default function AdminDownloadsPage() {
       }
 
       setDownloads((prev) => prev.filter((d) => d._id !== deleteTarget._id));
+      await revalidateDownloadsCache(deleteTarget.slug);
       toast.success("Software download removed successfully.");
       setDeleteTarget(null);
     } catch (err) {
@@ -513,18 +516,6 @@ export default function AdminDownloadsPage() {
 
                   {/* Actions */}
                   <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
-                    {item.downloadUrl && (
-                      <a
-                        href={item.downloadUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
-                      >
-                        <FiExternalLink className="h-3.5 w-3.5" />
-                        <span>Link</span>
-                      </a>
-                    )}
-
                     <button
                       type="button"
                       disabled={isToggling}
@@ -534,13 +525,14 @@ export default function AdminDownloadsPage() {
                           ? "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
                           : "bg-emerald-600 text-white hover:bg-emerald-700"
                       }`}
+                      title={isActive ? "Hide Download" : "Make Visible"}
                     >
                       {isToggling ? (
-                        <LuLoader className="h-3 w-3 animate-spin" />
+                        <LuLoader className="h-3.5 w-3.5 animate-spin" />
                       ) : isActive ? (
-                        <FiLock className="h-3 w-3" />
+                        <FiEyeOff className="h-3.5 w-3.5" />
                       ) : (
-                        <FiUnlock className="h-3 w-3" />
+                        <FiEye className="h-3.5 w-3.5" />
                       )}
                       <span>{isActive ? "Hide" : "Show"}</span>
                     </button>
@@ -573,19 +565,19 @@ export default function AdminDownloadsPage() {
             <div className="w-full overflow-hidden">
               <table className="w-full text-left text-xs text-gray-600 border-collapse table-fixed">
                 <colgroup>
-                  <col className="w-[34%]" />
-                  <col className="w-[16%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[12%]" />
+                  <col className="w-[31%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[20%]" />
+                  <col className="w-[10%]" />
                   <col className="w-[10%]" />
                   <col className="w-[14%]" />
                 </colgroup>
                 <thead className="bg-gray-50 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-gray-200">
                   <tr>
-                    <th className="w-[34%] px-3.5 py-3 whitespace-nowrap">Software & Version</th>
-                    <th className="w-[16%] px-3.5 py-3 whitespace-nowrap">Platform & Size</th>
-                    <th className="w-[14%] px-3.5 py-3 whitespace-nowrap">Category</th>
-                    <th className="w-[12%] px-3.5 py-3 text-center whitespace-nowrap">Downloads</th>
+                    <th className="w-[31%] px-3.5 py-3 whitespace-nowrap">Software & Version</th>
+                    <th className="w-[15%] px-3.5 py-3 whitespace-nowrap">Platform & Size</th>
+                    <th className="w-[20%] px-3.5 py-3 whitespace-nowrap">Category</th>
+                    <th className="w-[10%] px-3.5 py-3 text-center whitespace-nowrap">Downloads</th>
                     <th className="w-[10%] px-3.5 py-3 text-center whitespace-nowrap">Status</th>
                     <th className="w-[14%] px-3.5 py-3 text-right whitespace-nowrap pr-5">Actions</th>
                   </tr>
@@ -598,7 +590,7 @@ export default function AdminDownloadsPage() {
                     return (
                       <tr key={item._id} className="hover:bg-gray-50/60 transition-colors">
                         {/* Software & Version */}
-                        <td className="w-[34%] px-3.5 py-3 align-middle">
+                        <td className="w-[31%] px-3.5 py-3 align-middle">
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="relative h-10 w-10 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 shrink-0">
                               <Image
@@ -626,7 +618,7 @@ export default function AdminDownloadsPage() {
                         </td>
 
                         {/* Platform & Size */}
-                        <td className="w-[16%] px-3.5 py-3 whitespace-nowrap align-middle">
+                        <td className="w-[15%] px-3.5 py-3 whitespace-nowrap align-middle">
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-1 font-semibold text-gray-800 text-xs">
                               <FiMonitor className="h-3 w-3 text-gray-400" />
@@ -639,14 +631,14 @@ export default function AdminDownloadsPage() {
                         </td>
 
                         {/* Category */}
-                        <td className="w-[14%] px-3.5 py-3 whitespace-nowrap align-middle">
-                          <span className="inline-block px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-[11px] font-medium truncate max-w-28">
+                        <td className="w-[20%] px-3.5 py-3 align-middle">
+                          <span className="inline-block px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-[11px] font-medium whitespace-nowrap">
                             {item.category || "Utilities"}
                           </span>
                         </td>
 
                         {/* Total Downloads */}
-                        <td className="w-[12%] px-3.5 py-3 text-center whitespace-nowrap align-middle">
+                        <td className="w-[10%] px-3.5 py-3 text-center whitespace-nowrap align-middle">
                           <span className="font-mono font-bold text-xs text-gray-900">
                             {item.totalDownloads || 0}
                           </span>
@@ -678,20 +670,7 @@ export default function AdminDownloadsPage() {
                         {/* Actions */}
                         <td className="w-[14%] px-3.5 py-3 text-right whitespace-nowrap align-middle pr-5">
                           <div className="inline-flex items-center justify-end gap-1.5">
-                            {/* Download link test */}
-                            {item.downloadUrl && (
-                              <a
-                                href={item.downloadUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:text-(--primary) hover:border-(--primary)/40 hover:bg-gray-50 transition-all cursor-pointer"
-                                title="Open Download Link"
-                              >
-                                <FiExternalLink className="h-3.5 w-3.5" />
-                              </a>
-                            )}
-
-                            {/* Status toggle */}
+                            {/* Status toggle (Hide Download / Make Visible) */}
                             <button
                               type="button"
                               disabled={isToggling}
@@ -706,23 +685,10 @@ export default function AdminDownloadsPage() {
                               {isToggling ? (
                                 <LuLoader className="h-3.5 w-3.5 animate-spin" />
                               ) : isActive ? (
-                                <FiLock className="h-3.5 w-3.5" />
+                                <FiEyeOff className="h-3.5 w-3.5" />
                               ) : (
-                                <FiUnlock className="h-3.5 w-3.5" />
+                                <FiEye className="h-3.5 w-3.5" />
                               )}
-                            </button>
-
-                            {/* View Download Logs */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedLogSoftwareId(item._id);
-                                setActiveView("logs");
-                              }}
-                              className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 transition-all cursor-pointer"
-                              title={`View Download Logs (${Number(item.totalDownloads || 0)} downloads)`}
-                            >
-                              <FiActivity className="h-3.5 w-3.5" />
                             </button>
 
                             {/* Edit */}

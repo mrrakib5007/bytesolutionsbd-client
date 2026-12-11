@@ -14,6 +14,7 @@ import {
 } from "react-icons/fi";
 import toast from "react-hot-toast";
 import { uploadImageToImgBB } from "@/utils/uploadImage";
+import { revalidateProductsCache } from "@/app/actions/revalidate";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -59,6 +60,7 @@ function getInitialFormData(product) {
       shortDescription: product.shortDescription || "",
       longDescription: product.longDescription || "",
       isActive: product.isActive !== false,
+      isOutOfStock: Boolean(product.isOutOfStock),
       features: Array.isArray(product.features) ? [...product.features] : [],
       variants:
         Array.isArray(product.variants) && product.variants.length > 0
@@ -86,6 +88,7 @@ function getInitialFormData(product) {
     shortDescription: "",
     longDescription: "",
     isActive: true,
+    isOutOfStock: false,
     features: [
       "Instant delivery via WhatsApp & Email",
       "100% genuine and verified license",
@@ -262,6 +265,10 @@ function ProductForm({ product, onClose, onSuccess }) {
       if (!res.ok || !data.success) {
         throw new Error(data.message || "Failed to save product.");
       }
+
+      await revalidateProductsCache(
+        data?.data?.slug || formData.slug || product?.slug
+      );
 
       toast.success(
         isEditing
@@ -724,15 +731,15 @@ function ProductForm({ product, onClose, onSuccess }) {
         </div>
 
         {/* Section 5: Catalog Status & Availability */}
-        <div className="rounded-2xl border border-gray-200 bg-gray-50/60 p-4 space-y-2">
-          <div className="flex items-center justify-between">
+        <div className="rounded-2xl border border-gray-200 bg-gray-50/60 p-4 space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <span className="text-xs font-bold text-gray-900 block">
-                Catalog Status & Availability
+                Catalog Visibility (Active / Hidden)
               </span>
               <p className="text-[11px] text-gray-500 mt-0.5">
                 {formData.isActive
-                  ? "Active — Visible to customers in store catalog and available for purchase."
+                  ? "Active — Visible to customers in store catalog."
                   : "Deactivated — Hidden from customers and cannot be ordered."}
               </p>
             </div>
@@ -746,6 +753,44 @@ function ProductForm({ product, onClose, onSuccess }) {
                 className="sr-only peer"
               />
               <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-(--primary)" />
+            </label>
+          </div>
+
+          <div className="border-t border-gray-200/80 pt-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-gray-900">
+                  Out of Stock Mode
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                    formData.isOutOfStock
+                      ? "bg-gray-200 text-gray-700 border border-gray-300"
+                      : "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                  }`}
+                >
+                  {formData.isOutOfStock ? "Stock Out ON" : "In Stock"}
+                </span>
+              </div>
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                {formData.isOutOfStock
+                  ? "Product remains visible in store with a gray 'Stock Out' badge and purchasing disabled."
+                  : "Product is in stock and available for customers to add to cart."}
+              </p>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={Boolean(formData.isOutOfStock)}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    isOutOfStock: e.target.checked,
+                  }))
+                }
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gray-700" />
             </label>
           </div>
         </div>

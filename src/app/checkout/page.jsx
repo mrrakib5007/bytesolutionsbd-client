@@ -18,7 +18,8 @@ import {
   FiLock,
   FiArrowRight,
   FiInfo,
-  FiCreditCard,
+  FiTrash2,
+  FiAlertCircle,
 } from "react-icons/fi";
 import { LuLoader, LuShoppingBag } from "react-icons/lu";
 
@@ -55,7 +56,16 @@ const FALLBACK_PAYMENT_METHODS = [
 export default function CheckoutPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { cartItems, subtotal, clearCart } = useCart();
+  const {
+    cartItems,
+    subtotal,
+    clearCart,
+    removeFromCart,
+    removeUnavailableItems,
+    hasUnavailableItems,
+    unavailableCount,
+    validateCartItems,
+  } = useCart();
 
   const [paymentMethods, setPaymentMethods] = useState(FALLBACK_PAYMENT_METHODS);
   const [selectedMethodId, setSelectedMethodId] = useState(
@@ -68,6 +78,11 @@ export default function CheckoutPage() {
   const [customerNote, setCustomerNote] = useState("");
   const [copiedNumber, setCopiedNumber] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Immediately validate cart items against live product availability on checkout load
+  useEffect(() => {
+    validateCartItems();
+  }, [validateCartItems]);
 
   // Fetch active payment methods from server
   useEffect(() => {
@@ -119,6 +134,13 @@ export default function CheckoutPage() {
 
     if (!cartItems || cartItems.length === 0) {
       toast.error("Your cart is empty. Please add products first.");
+      return;
+    }
+
+    if (hasUnavailableItems) {
+      toast.error(
+        "Some items in your cart are out of stock or unavailable. Please remove them before placing your order."
+      );
       return;
     }
 
@@ -489,39 +511,118 @@ export default function CheckoutPage() {
 
                     {/* Items List */}
                     <div className="divide-y divide-gray-100 max-h-72 overflow-y-auto space-y-3 pr-1">
-                      {cartItems.map((item) => (
-                        <div key={item.key} className="pt-3 first:pt-0 flex items-center gap-3">
-                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
-                            {item.image ? (
-                              <Image
-                                src={item.image}
-                                alt={item.title}
-                                fill
-                                sizes="48px"
-                                className="object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-gray-400">
-                                <LuShoppingBag className="h-4 w-4" />
+                      {cartItems.map((item) => {
+                        const isOutOfStock =
+                          item.availabilityStatus === "out_of_stock" ||
+                          item.isOutOfStock === true;
+                        const isHiddenOrRemoved =
+                          item.availabilityStatus === "unavailable" ||
+                          item.isActive === false;
+                        const isUnavailable = isOutOfStock || isHiddenOrRemoved;
+
+                        return (
+                          <div
+                            key={item.key}
+                            className={`pt-3 first:pt-0 flex items-center gap-3 ${
+                              isUnavailable
+                                ? "rounded-xl bg-gray-100/90 p-2.5 border border-gray-200"
+                                : ""
+                            }`}
+                          >
+                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                              {item.image ? (
+                                <Image
+                                  src={item.image}
+                                  alt={item.title}
+                                  fill
+                                  sizes="48px"
+                                  className={`object-cover ${
+                                    isUnavailable ? "grayscale opacity-55" : ""
+                                  }`}
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-gray-400">
+                                  <LuShoppingBag className="h-4 w-4" />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex-1 min-w-0">
+                              <h4
+                                className={`text-xs font-bold truncate ${
+                                  isUnavailable
+                                    ? "text-gray-400 line-through"
+                                    : "text-gray-900"
+                                }`}
+                              >
+                                {item.title}
+                              </h4>
+                              <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                <p
+                                  className={`text-[11px] ${
+                                    isUnavailable
+                                      ? "text-gray-400"
+                                      : "text-gray-500"
+                                  }`}
+                                >
+                                  {item.duration} × {item.quantity}
+                                </p>
+                                {isUnavailable && (
+                                  <span className="inline-block rounded-md bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold text-gray-600 border border-gray-300">
+                                    {isHiddenOrRemoved
+                                      ? "Unavailable"
+                                      : "Stock Out"}
+                                  </span>
+                                )}
                               </div>
-                            )}
-                          </div>
+                            </div>
 
-                          <div className="flex-1 min-w-0">
-                            <h4 className="text-xs font-bold text-gray-900 truncate">
-                              {item.title}
-                            </h4>
-                            <p className="text-[11px] text-gray-500">
-                              {item.duration} × {item.quantity}
-                            </p>
+                            <div className="flex flex-col items-end gap-1 shrink-0">
+                              <div
+                                className={`text-xs font-bold ${
+                                  isUnavailable
+                                    ? "text-gray-400 line-through"
+                                    : "text-gray-900"
+                                }`}
+                              >
+                                ৳{(item.price * item.quantity).toFixed(2)}
+                              </div>
+                              {isUnavailable && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeFromCart(item.key)}
+                                  className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                                >
+                                  <FiTrash2 className="h-3 w-3" />
+                                  <span>Remove</span>
+                                </button>
+                              )}
+                            </div>
                           </div>
-
-                          <div className="text-xs font-bold text-gray-900">
-                            ৳{(item.price * item.quantity).toFixed(2)}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
+
+                    {hasUnavailableItems && (
+                      <div className="rounded-2xl border border-gray-200 bg-gray-100 p-3.5 text-xs text-gray-600 space-y-2">
+                        <div className="flex items-start gap-2">
+                          <FiAlertCircle className="h-4 w-4 shrink-0 text-gray-500 mt-0.5" />
+                          <p className="leading-snug">
+                            {unavailableCount === 1
+                              ? "1 item in your cart became out of stock or unavailable."
+                              : `${unavailableCount} items in your cart became out of stock or unavailable.`}{" "}
+                            Remove {unavailableCount === 1 ? "it" : "them"} to complete your order.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={removeUnavailableItems}
+                          className="w-full rounded-xl border border-gray-300 bg-white py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                        >
+                          Remove Unavailable {unavailableCount === 1 ? "Item" : "Items"}
+                        </button>
+                      </div>
+                    )}
 
                     {/* Price Breakdown */}
                     <div className="border-t border-gray-100 pt-4 space-y-2 text-xs">
@@ -539,14 +640,20 @@ export default function CheckoutPage() {
 
                     <button
                       type="submit"
-                      disabled={isSubmitting}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-(--primary) py-3.5 text-xs font-bold text-white shadow-xs hover:bg-(--primary-hover) active:scale-98 transition-all disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                      disabled={isSubmitting || hasUnavailableItems}
+                      className={`w-full flex items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-bold transition-all ${
+                        hasUnavailableItems
+                          ? "bg-gray-200 text-gray-500 border border-gray-300 cursor-not-allowed"
+                          : "bg-(--primary) text-white shadow-xs hover:bg-(--primary-hover) active:scale-98 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                      }`}
                     >
                       {isSubmitting ? (
                         <>
                           <LuLoader className="h-4 w-4 animate-spin" />
                           <span>Verifying & Submitting...</span>
                         </>
+                      ) : hasUnavailableItems ? (
+                        <span>Remove Unavailable Items to Order</span>
                       ) : (
                         <>
                           <FiLock className="h-4 w-4" />

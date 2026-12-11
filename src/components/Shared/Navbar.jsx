@@ -19,6 +19,7 @@ import {
   FiTrash2,
   FiPlus,
   FiMinus,
+  FiAlertCircle,
 } from "react-icons/fi";
 import { LuShoppingBag } from "react-icons/lu";
 
@@ -32,6 +33,9 @@ export default function Navbar() {
     setIsCartOpen,
     updateQuantity,
     removeFromCart,
+    removeUnavailableItems,
+    hasUnavailableItems,
+    unavailableCount,
   } = useCart();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -465,98 +469,192 @@ export default function Navbar() {
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto slim-scrollbar p-4 space-y-3">
-            {cartItems.map((item) => (
-              <div
-                key={item.key}
-                className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/50 p-3 transition-colors hover:bg-gray-50"
-              >
-                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
-                  {item.image ? (
-                    <Image
-                      src={item.image}
-                      alt={item.title}
-                      fill
-                      sizes="56px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gray-100 text-gray-400">
-                      <LuShoppingBag className="h-5 w-5" />
-                    </div>
-                  )}
-                </div>
+            {cartItems.map((item) => {
+              const isOutOfStock =
+                item.availabilityStatus === "out_of_stock" ||
+                item.isOutOfStock === true;
+              const isHiddenOrRemoved =
+                item.availabilityStatus === "unavailable" ||
+                item.isActive === false;
+              const isUnavailable = isOutOfStock || isHiddenOrRemoved;
 
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-xs font-bold text-gray-900 truncate">
-                    {item.title}
-                  </h4>
-                  <div className="mt-0.5 flex items-center gap-2">
-                    <span className="inline-block rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-gray-600 border border-gray-200">
-                      {item.duration}
-                    </span>
-                    <span className="text-xs font-bold text-gray-900">
-                      ৳{(item.price * item.quantity).toFixed(2)}
-                    </span>
+              return (
+                <div
+                  key={item.key}
+                  className={`flex items-center gap-3 rounded-2xl border p-3 transition-colors ${
+                    isUnavailable
+                      ? "border-gray-200 bg-gray-100/90"
+                      : "border-gray-100 bg-gray-50/50 hover:bg-gray-50"
+                  }`}
+                >
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
+                    {item.image ? (
+                      <Image
+                        src={item.image}
+                        alt={item.title}
+                        fill
+                        sizes="56px"
+                        className={`object-cover ${
+                          isUnavailable ? "grayscale opacity-55" : ""
+                        }`}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-gray-100 text-gray-400">
+                        <LuShoppingBag className="h-5 w-5" />
+                      </div>
+                    )}
                   </div>
 
-                  <div className="mt-2 flex items-center gap-2">
-                    <div className="flex items-center rounded-lg border border-gray-200 bg-white">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          item.quantity > 1
-                            ? updateQuantity(item.key, item.quantity - 1)
-                            : removeFromCart(item.key)
-                        }
-                        className="p-1 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-l-lg transition-colors cursor-pointer"
-                        aria-label="Decrease quantity"
-                      >
-                        <FiMinus className="h-3 w-3" />
-                      </button>
-                      <span className="px-2 text-xs font-bold text-gray-900">
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateQuantity(item.key, item.quantity + 1)}
-                        className="p-1 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-r-lg transition-colors cursor-pointer"
-                        aria-label="Increase quantity"
-                      >
-                        <FiPlus className="h-3 w-3" />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => removeFromCart(item.key)}
-                      className="p-1 text-gray-400 hover:text-red-600 transition-colors cursor-pointer"
-                      title="Remove item"
-                      aria-label="Remove item"
+                  <div className="flex-1 min-w-0">
+                    <h4
+                      className={`text-xs font-bold truncate ${
+                        isUnavailable
+                          ? "text-gray-400 line-through"
+                          : "text-gray-900"
+                      }`}
                     >
-                      <FiTrash2 className="h-3.5 w-3.5" />
-                    </button>
+                      {item.title}
+                    </h4>
+                    <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-semibold border ${
+                          isUnavailable
+                            ? "bg-gray-200/70 text-gray-400 border-gray-300"
+                            : "bg-white text-gray-600 border-gray-200"
+                        }`}
+                      >
+                        {item.duration}
+                      </span>
+                      <span
+                        className={`text-xs font-bold ${
+                          isUnavailable
+                            ? "text-gray-400 line-through"
+                            : "text-gray-900"
+                        }`}
+                      >
+                        ৳{(item.price * item.quantity).toFixed(2)}
+                      </span>
+                      {isUnavailable && (
+                        <span className="inline-block rounded-md bg-gray-200 px-2 py-0.5 text-[10px] font-bold text-gray-600 border border-gray-300">
+                          {isHiddenOrRemoved ? "Unavailable" : "Stock Out"}
+                        </span>
+                      )}
+                    </div>
+
+                    {isUnavailable && (
+                      <p className="mt-1 text-[11px] font-medium text-gray-500">
+                        {isHiddenOrRemoved
+                          ? "This product is no longer available."
+                          : "Currently out of stock."}
+                      </p>
+                    )}
+
+                    <div className="mt-2 flex items-center gap-2">
+                      {!isUnavailable ? (
+                        <>
+                          <div className="flex items-center rounded-lg border border-gray-200 bg-white">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                item.quantity > 1
+                                  ? updateQuantity(item.key, item.quantity - 1)
+                                  : removeFromCart(item.key)
+                              }
+                              className="p-1 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-l-lg transition-colors cursor-pointer"
+                              aria-label="Decrease quantity"
+                            >
+                              <FiMinus className="h-3 w-3" />
+                            </button>
+                            <span className="px-2 text-xs font-bold text-gray-900">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateQuantity(item.key, item.quantity + 1)
+                              }
+                              className="p-1 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-r-lg transition-colors cursor-pointer"
+                              aria-label="Increase quantity"
+                            >
+                              <FiPlus className="h-3 w-3" />
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => removeFromCart(item.key)}
+                            className="p-1 text-gray-400 hover:text-red-600 transition-colors cursor-pointer"
+                            title="Remove item"
+                            aria-label="Remove item"
+                          >
+                            <FiTrash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.key)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-[11px] font-bold text-gray-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
+                        >
+                          <FiTrash2 className="h-3 w-3" />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
         {cartItems.length > 0 && (
-          <div className="border-t border-gray-100 p-5">
-            <div className="mb-3 flex items-center justify-between text-sm font-semibold text-black">
+          <div className="border-t border-gray-100 p-5 space-y-3">
+            {hasUnavailableItems && (
+              <div className="rounded-xl border border-gray-200 bg-gray-100 p-3 text-xs text-gray-600 space-y-2">
+                <div className="flex items-start gap-2">
+                  <FiAlertCircle className="h-4 w-4 shrink-0 text-gray-500 mt-0.5" />
+                  <p className="leading-snug">
+                    {unavailableCount === 1
+                      ? "1 item in your cart is out of stock or unavailable."
+                      : `${unavailableCount} items in your cart are out of stock or unavailable.`}{" "}
+                    Please remove {unavailableCount === 1 ? "it" : "them"} to checkout.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={removeUnavailableItems}
+                  className="w-full rounded-lg border border-gray-300 bg-white py-1.5 text-[11px] font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                >
+                  Remove Unavailable {unavailableCount === 1 ? "Item" : "Items"}
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between text-sm font-semibold text-black">
               <span>Subtotal</span>
               <span className="text-base font-extrabold text-gray-900">
                 ৳{subtotal.toFixed(2)}
               </span>
             </div>
-            <Link
-              href="/checkout"
-              onClick={() => setIsCartOpen(false)}
-              className="flex w-full items-center justify-center rounded-xl bg-(--primary) py-3 text-center text-sm font-bold text-white shadow-xs hover:bg-(--primary-hover) transition-all cursor-pointer"
-            >
-              Proceed to Checkout
-            </Link>
+
+            {hasUnavailableItems ? (
+              <button
+                type="button"
+                disabled
+                className="flex w-full items-center justify-center rounded-xl bg-gray-200 py-3 text-center text-xs font-bold text-gray-500 border border-gray-300 cursor-not-allowed"
+              >
+                Remove Unavailable Items to Proceed
+              </button>
+            ) : (
+              <Link
+                href="/checkout"
+                onClick={() => setIsCartOpen(false)}
+                className="flex w-full items-center justify-center rounded-xl bg-(--primary) py-3 text-center text-sm font-bold text-white shadow-xs hover:bg-(--primary-hover) transition-all cursor-pointer"
+              >
+                Proceed to Checkout
+              </Link>
+            )}
           </div>
         )}
       </aside>

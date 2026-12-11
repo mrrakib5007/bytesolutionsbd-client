@@ -17,6 +17,7 @@ import {
 import { FaStar, FaStarHalfStroke } from "react-icons/fa6";
 import { LuLoader } from "react-icons/lu";
 import { uploadImageToImgBB } from "@/utils/uploadImage";
+import { revalidateDownloadsCache } from "@/app/actions/revalidate";
 
 const PLATFORM_OPTIONS = [
   "Windows",
@@ -205,6 +206,10 @@ export default function DownloadModal({
       if (!res.ok || !data.success) {
         throw new Error(data.message || "Failed to save software download.");
       }
+
+      await revalidateDownloadsCache(
+        data?.data?.slug || formData.slug || editingItem?.slug
+      );
 
       toast.success(
         editingItem

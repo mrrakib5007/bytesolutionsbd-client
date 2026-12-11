@@ -8,7 +8,7 @@ export default async function sitemap() {
 
   try {
     const res = await fetch(`${API_BASE_URL}/products`, {
-      next: { revalidate: 3600 },
+      next: { revalidate: 3600, tags: ["products"] },
     });
     if (res.ok) {
       const data = await res.json();
@@ -26,7 +26,7 @@ export default async function sitemap() {
 
   try {
     const res = await fetch(`${API_BASE_URL}/downloads`, {
-      next: { revalidate: 3600 },
+      next: { revalidate: 3600, tags: ["downloads"] },
     });
     if (res.ok) {
       const data = await res.json();

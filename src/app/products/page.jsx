@@ -97,7 +97,7 @@ const breadcrumbsJsonLd = {
 async function getProducts() {
   try {
     const res = await fetch(`${API_BASE_URL}/products`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ["products"] },
     });
     if (res.ok) {
       const data = await res.json();

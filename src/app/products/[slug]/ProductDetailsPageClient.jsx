@@ -19,16 +19,19 @@ import { LuShoppingBag } from "react-icons/lu";
 export default function ProductDetailsPageClient({ product }) {
   const router = useRouter();
   const { addToCart } = useCart();
+  const isOutOfStock = Boolean(product.isOutOfStock);
   const [selectedVariant, setSelectedVariant] = useState(
     product.variants?.[0] || null
   );
   const [quantity, setQuantity] = useState(1);
 
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     addToCart(product, selectedVariant, quantity);
   };
 
   const handleBuyNow = () => {
+    if (isOutOfStock) return;
     addToCart(product, selectedVariant, quantity);
     router.push("/checkout");
   };
@@ -56,27 +59,47 @@ export default function ProductDetailsPageClient({ product }) {
 
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-6">
-            <div className="relative aspect-950/700 w-full overflow-hidden rounded-2xl border border-slate-200">
+            <div className="relative aspect-950/700 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
               <Image
                 src={product.image}
                 alt={product.title}
                 fill
                 priority
-                className="object-cover"
+                className={`object-cover ${isOutOfStock ? "grayscale opacity-75" : ""}`}
                 sizes="(max-width: 1024px) 100vw, 50vw"
               />
+              {isOutOfStock && (
+                <div className="absolute top-4 left-4 z-10">
+                  <span className="rounded-lg bg-neutral-600 px-3 py-1 text-xs font-bold text-white shadow-sm">
+                    Stock Out
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
           <div className="flex flex-col lg:col-span-6">
-            <Link
-              href={`/products?category=${encodeURIComponent(product.category || "")}`}
-              className="text-sm font-semibold text-(--primary) hover:underline w-fit"
-            >
-              {product.category}
-            </Link>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <Link
+                href={`/products?category=${encodeURIComponent(product.category || "")}`}
+                className={`text-sm font-semibold hover:underline w-fit ${
+                  isOutOfStock ? "text-slate-500" : "text-(--primary)"
+                }`}
+              >
+                {product.category}
+              </Link>
+              {isOutOfStock && (
+                <span className="inline-flex items-center rounded-full bg-neutral-200 px-3 py-0.5 text-xs font-bold text-neutral-700 border border-neutral-300">
+                  Stock Out
+                </span>
+              )}
+            </div>
 
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            <h1
+              className={`mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl ${
+                isOutOfStock ? "text-slate-500" : "text-slate-900"
+              }`}
+            >
               {product.title}
             </h1>
 
@@ -96,7 +119,11 @@ export default function ProductDetailsPageClient({ product }) {
 
             <div className="mt-6">
               <div className="flex items-baseline gap-3">
-                <span className="text-4xl font-extrabold text-slate-900">
+                <span
+                  className={`text-4xl font-extrabold ${
+                    isOutOfStock ? "text-slate-400" : "text-slate-900"
+                  }`}
+                >
                   ৳{selectedVariant ? selectedVariant.price.toFixed(2) : "0.00"}
                 </span>
                 {selectedVariant?.originalPrice && (
@@ -144,11 +171,16 @@ export default function ProductDetailsPageClient({ product }) {
             )}
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="flex h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 sm:w-auto sm:justify-center sm:px-2">
+              <div
+                className={`flex h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-3 sm:w-auto sm:justify-center sm:px-2 ${
+                  isOutOfStock ? "bg-slate-100 opacity-60" : "bg-white"
+                }`}
+              >
                 <button
                   type="button"
+                  disabled={isOutOfStock}
                   onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 active:scale-95"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 active:scale-95 disabled:cursor-not-allowed"
                 >
                   <FiMinus className="h-4 w-4" />
                 </button>
@@ -157,29 +189,43 @@ export default function ProductDetailsPageClient({ product }) {
                 </span>
                 <button
                   type="button"
+                  disabled={isOutOfStock}
                   onClick={() => setQuantity((prev) => prev + 1)}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 active:scale-95"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 active:scale-95 disabled:cursor-not-allowed"
                 >
                   <FiPlus className="h-4 w-4" />
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-(--primary) bg-white px-6 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 active:scale-98 sm:w-auto cursor-pointer"
-              >
-                <LuShoppingBag className="h-4 w-4" />
-                <span>Add to Cart</span>
-              </button>
+              {isOutOfStock ? (
+                <button
+                  type="button"
+                  disabled
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-neutral-200 px-8 text-sm font-bold text-neutral-500 cursor-not-allowed sm:w-auto"
+                >
+                  <LuShoppingBag className="h-4 w-4" />
+                  <span>Currently Out of Stock</span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-(--primary) bg-white px-6 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 active:scale-98 sm:w-auto cursor-pointer"
+                  >
+                    <LuShoppingBag className="h-4 w-4" />
+                    <span>Add to Cart</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={handleBuyNow}
-                className="flex h-11 w-full items-center justify-center rounded-xl bg-(--primary) px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-(--primary-hover) active:scale-98 sm:w-auto cursor-pointer"
-              >
-                Buy Now
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleBuyNow}
+                    className="flex h-11 w-full items-center justify-center rounded-xl bg-(--primary) px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-(--primary-hover) active:scale-98 sm:w-auto cursor-pointer"
+                  >
+                    Buy Now
+                  </button>
+                </>
+              )}
             </div>
             
           </div>

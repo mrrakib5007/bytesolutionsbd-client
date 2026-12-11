@@ -9,7 +9,7 @@ const SITE_URL =
 async function getProducts() {
   try {
     const res = await fetch(`${API_BASE_URL}/products`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ["products"] },
     });
     if (res.ok) {
       const data = await res.json();
@@ -26,7 +26,7 @@ async function getProducts() {
 async function getProductBySlug(slug) {
   try {
     const res = await fetch(`${API_BASE_URL}/products/${slug}`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ["products", `product-${slug}`] },
     });
     if (res.ok) {
       const data = await res.json();
@@ -182,7 +182,9 @@ async function ProductDetailsContent({ params }) {
       highPrice: highestPrice,
       offerCount: product.variants?.length || 1,
       priceValidUntil: "2027-12-31",
-      availability: "https://schema.org/InStock",
+      availability: product.isOutOfStock
+        ? "https://schema.org/OutOfStock"
+        : "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
       url: `${SITE_URL}/products/${product.slug}`,
       seller: {

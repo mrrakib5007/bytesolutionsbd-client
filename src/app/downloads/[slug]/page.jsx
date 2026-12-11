@@ -9,7 +9,7 @@ const SITE_URL =
 async function getDownloads() {
   try {
     const res = await fetch(`${API_BASE_URL}/downloads`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ["downloads"] },
     });
     if (res.ok) {
       const data = await res.json();
@@ -29,7 +29,7 @@ async function getDownloads() {
 async function getDownloadBySlug(slug) {
   try {
     const res = await fetch(`${API_BASE_URL}/downloads/${slug}`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ["downloads", `download-${slug}`] },
     });
     if (res.ok) {
       const data = await res.json();
