@@ -26,6 +26,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState([]);
+  const [serverCategories, setServerCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
@@ -110,19 +111,49 @@ export default function AdminProductsPage() {
         }
       });
 
+    fetch(`${API_BASE_URL}/admin/categories`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!ignore && data?.success && Array.isArray(data.data)) {
+          setServerCategories(data.data);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       ignore = true;
     };
   }, []);
 
-  // Category list derived from products
+  // Category list derived from server categories + products
   const categories = useMemo(() => {
-    const set = new Set();
-    products.forEach((p) => {
-      if (p.category) set.add(p.category);
+    const seen = new Set();
+    const list = ["All"];
+
+    serverCategories.forEach((c) => {
+      const name = (c?.name || "").trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        list.push(name);
+      }
     });
-    return ["All", ...Array.from(set)];
-  }, [products]);
+
+    products.forEach((p) => {
+      const name = (p?.category || "").trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        list.push(name);
+      }
+    });
+
+    return list;
+  }, [serverCategories, products]);
 
   // Filtered products
   const filteredProducts = useMemo(() => {
@@ -318,7 +349,7 @@ export default function AdminProductsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
             onClick={() => fetchProducts(true)}
@@ -331,6 +362,14 @@ export default function AdminProductsPage() {
             />
             <span className="hidden sm:inline">Refresh</span>
           </button>
+
+          <Link
+            href="/paramount/categories"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 border border-gray-200 shadow-2xs transition-all"
+          >
+            <FiTag className="h-3.5 w-3.5 text-(--primary)" />
+            <span>Categories</span>
+          </Link>
 
           <button
             type="button"

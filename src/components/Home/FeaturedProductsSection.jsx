@@ -47,9 +47,13 @@ export default function FeaturedProductsSection({ initialProducts = [] }) {
   const products =
     initialProducts.length > 0 ? initialProducts : fetchedProducts;
 
-  // Featured products: Top-rated products, max 8 (4 per row in 2 rows)
+  // Featured products: Only in-stock active products, top-rated, max 8 (4 per row in 2 rows)
+  const inStockProducts = useMemo(() => {
+    return products.filter((p) => !p.isOutOfStock && p.isActive !== false);
+  }, [products]);
+
   const featuredProducts = useMemo(() => {
-    return [...products]
+    return [...inStockProducts]
       .sort((a, b) => {
         const ratingA = Number(a.rating) || 0;
         const ratingB = Number(b.rating) || 0;
@@ -61,7 +65,7 @@ export default function FeaturedProductsSection({ initialProducts = [] }) {
         return reviewsB - reviewsA;
       })
       .slice(0, 8);
-  }, [products]);
+  }, [inStockProducts]);
 
   // Show "More Products" button if there are more than 8 products
   const hasMore = products.length > 8;

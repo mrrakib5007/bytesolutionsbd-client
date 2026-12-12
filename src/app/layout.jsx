@@ -123,6 +123,7 @@ const organizationJsonLd = {
   contactPoint: {
     "@type": "ContactPoint",
     telephone: "+8801991465007",
+    email: "bytesolutionsbd1@gmail.com",
     contactType: "Customer Support",
     availableLanguage: ["English", "Bengali"],
   },

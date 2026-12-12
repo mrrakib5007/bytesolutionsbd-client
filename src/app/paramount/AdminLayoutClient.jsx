@@ -21,12 +21,14 @@ import {
   FiShield,
   FiChevronDown,
   FiDownload,
+  FiTag,
 } from "react-icons/fi";
 import { LuShoppingBag } from "react-icons/lu";
 
 const adminNavItems = [
   { name: "Dashboard", href: "/paramount", icon: FiGrid },
   { name: "Products", href: "/paramount/products", icon: FiPackage },
+  { name: "Categories", href: "/paramount/categories", icon: FiTag },
   { name: "Downloads", href: "/paramount/downloads", icon: FiDownload },
   { name: "Orders", href: "/paramount/orders", icon: LuShoppingBag },
   { name: "Customers", href: "/paramount/users", icon: FiUsers },

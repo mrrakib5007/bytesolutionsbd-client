@@ -130,10 +130,10 @@ export default function Footer() {
                     Email:
                   </span>
                   <a
-                    href="mailto:bytesolutionsbd@gmail.com"
+                    href="mailto:bytesolutionsbd1@gmail.com"
                     className="text-sm font-semibold text-gray-900 transition-colors hover:text-(--primary)"
                   >
-                    bytesolutionsbd@gmail.com
+                    bytesolutionsbd1@gmail.com
                   </a>
                 </div>
               </div>

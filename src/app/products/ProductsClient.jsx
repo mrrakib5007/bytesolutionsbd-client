@@ -15,7 +15,10 @@ import {
 } from "react-icons/fi";
 import ProductCard from "@/components/Cards/Productcard";
 
-export default function ProductsClient({ initialProducts = [] }) {
+export default function ProductsClient({
+  initialProducts = [],
+  initialCategories = [],
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -27,14 +30,29 @@ export default function ProductsClient({ initialProducts = [] }) {
   // Read category parameter from URL (e.g. ?category=Marketing+Tools or ?category=marketing-tools)
   const categoryParam = searchParams.get("category");
 
-  // Collect unique categories present in the products
+  // Collect unique categories from server categories list + active products
   const productCategories = useMemo(() => {
-    const set = new Set();
-    initialProducts.forEach((p) => {
-      if (p.category) set.add(p.category.trim());
+    const seen = new Set();
+    const list = [];
+
+    initialCategories.forEach((c) => {
+      const name = (c?.name || "").trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        list.push(name);
+      }
     });
-    return Array.from(set);
-  }, [initialProducts]);
+
+    initialProducts.forEach((p) => {
+      const name = (p?.category || "").trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        list.push(name);
+      }
+    });
+
+    return list;
+  }, [initialCategories, initialProducts]);
 
   // Determine active category by matching URL param against available categories
   const selectedCategory = useMemo(() => {

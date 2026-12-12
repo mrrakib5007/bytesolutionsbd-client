@@ -6,20 +6,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import RoleGuard from "@/components/Auth/RoleGuard";
-import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import {
-  FiUser,
-  FiMail,
-  FiPhone,
   FiCopy,
   FiCheck,
-  FiCheckCircle,
   FiLock,
   FiArrowRight,
   FiInfo,
   FiTrash2,
   FiAlertCircle,
+  FiChevronDown,
 } from "react-icons/fi";
 import { LuLoader, LuShoppingBag } from "react-icons/lu";
 
@@ -55,7 +51,6 @@ const FALLBACK_PAYMENT_METHODS = [
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { user } = useAuth();
   const {
     cartItems,
     subtotal,
@@ -77,6 +72,7 @@ export default function CheckoutPage() {
   const [trxId, setTrxId] = useState("");
   const [customerNote, setCustomerNote] = useState("");
   const [copiedNumber, setCopiedNumber] = useState(false);
+  const [isHowToPayOpen, setIsHowToPayOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Immediately validate cart items against live product availability on checkout load
@@ -255,256 +251,9 @@ export default function CheckoutPage() {
           ) : (
             <form onSubmit={handlePlaceOrder}>
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {/* Left Column: Customer Details & Payment (7 Cols) */}
-                <div className="lg:col-span-7 space-y-6">
-                  {/* Card 1: Customer Profile Confirmation */}
-                  <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-xs">
-                    <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-4">
-                      <div className="flex items-center gap-2.5">
-                        <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-                          <FiUser className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <h2 className="text-sm font-bold text-gray-900">
-                            Customer Information
-                          </h2>
-                          <p className="text-xs text-gray-500">
-                            License keys and confirmation will be bound to this account
-                          </p>
-                        </div>
-                      </div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
-                        <FiCheckCircle className="h-3 w-3" />
-                        Authenticated
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                      <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
-                        <span className="text-gray-400 block mb-0.5">Name</span>
-                        <span className="font-bold text-gray-900 truncate block">
-                          {user?.name || "Customer"}
-                        </span>
-                      </div>
-                      <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
-                        <span className="text-gray-400 mb-0.5 flex items-center gap-1">
-                          <FiMail className="h-3 w-3" /> Email
-                        </span>
-                        <span className="font-bold text-gray-900 truncate block">
-                          {user?.email}
-                        </span>
-                      </div>
-                      <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
-                        <span className="text-gray-400 mb-0.5 flex items-center gap-1">
-                          <FiPhone className="h-3 w-3" /> WhatsApp
-                        </span>
-                        <span className="font-bold font-mono text-gray-900 truncate block">
-                          {user?.whatsapp || "Not set"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card 2: Dynamic Payment Methods */}
-                  <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-xs">
-                    <div className="flex items-center gap-2.5 border-b border-gray-100 pb-4 mb-4">
-                      <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
-                        <FiLock className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h2 className="text-sm font-bold text-gray-900">
-                          Payment Method ({activePayment?.name || "Select Gateway"})
-                        </h2>
-                        <p className="text-xs text-gray-500">
-                          Send payment to our verified account and enter transaction details below
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Dynamic Method Tabs */}
-                    {loadingMethods ? (
-                      <div className="py-6 flex items-center justify-center gap-2 text-xs text-gray-400">
-                        <LuLoader className="h-4 w-4 animate-spin text-(--primary)" />
-                        <span>Loading available payment methods...</span>
-                      </div>
-                    ) : paymentMethods.length === 0 ? (
-                      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs mb-5">
-                        No active payment methods currently available. Please contact store support.
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap gap-2.5 mb-5">
-                        {paymentMethods.map((method) => {
-                          const isSelected = method._id === activePayment?._id;
-                          const brandColor = method.color || "#10B981";
-
-                          return (
-                            <button
-                              key={method._id}
-                              type="button"
-                              onClick={() => setSelectedMethodId(method._id)}
-                              className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl border-2 transition-all cursor-pointer font-bold text-xs ${
-                                isSelected
-                                  ? "shadow-xs ring-1"
-                                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
-                              }`}
-                              style={
-                                isSelected
-                                  ? {
-                                      borderColor: brandColor,
-                                      backgroundColor: `${brandColor}0D`,
-                                      color: brandColor,
-                                      ringColor: `${brandColor}40`,
-                                    }
-                                  : {}
-                              }
-                            >
-                              {method.logo ? (
-                                <span className="relative h-5 w-6 shrink-0 flex items-center justify-center">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={method.logo}
-                                    alt={method.name}
-                                    className="max-h-full max-w-full object-contain"
-                                  />
-                                </span>
-                              ) : (
-                                <span
-                                  className="h-2.5 w-2.5 rounded-full shrink-0"
-                                  style={{ backgroundColor: brandColor }}
-                                />
-                              )}
-                              <span>{method.name}</span>
-                              
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Number Display Box */}
-                    <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                          {activePayment.name} {activePayment.typeLabel || activePayment.type || ""}
-                        </span>
-                        <div className="text-xl font-mono font-extrabold text-gray-900 tracking-wider mt-0.5">
-                          {activePayment.number}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={handleCopyNumber}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-gray-300 text-xs font-bold text-gray-800 shadow-xs hover:bg-gray-100 transition-colors cursor-pointer"
-                      >
-                        {copiedNumber ? (
-                          <>
-                            <FiCheck className="h-3.5 w-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">Copied!</span>
-                          </>
-                        ) : (
-                          <>
-                            <FiCopy className="h-3.5 w-3.5 text-gray-500" />
-                            <span>Copy Number</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    {/* Instructions */}
-                    <div className="mb-6 p-4 rounded-2xl bg-blue-50/70 border border-blue-100 text-blue-900 text-xs space-y-2">
-                      <div className="font-bold flex items-center gap-1.5 text-blue-950">
-                        <FiInfo className="h-3.5 w-3.5 text-blue-600" /> How to Pay ({activePayment.name}):
-                      </div>
-                      {activePayment.instructions ? (
-                        <div className="text-blue-900 whitespace-pre-line leading-relaxed font-sans text-xs">
-                          {activePayment.instructions}
-                        </div>
-                      ) : (
-                        <ol className="list-decimal list-inside space-y-1 text-blue-800">
-                          <li>Open your <strong>{activePayment.name}</strong> App or dial USSD code.</li>
-                          <li>Select <strong>{activePayment.typeLabel || "Send Money"}</strong> and paste the number: <code className="font-mono bg-blue-100 px-1 rounded">{activePayment.number}</code>.</li>
-                          <li>Enter the exact total amount: <strong className="font-mono">৳{subtotal.toFixed(2)}</strong>.</li>
-                          <li>Complete the transaction and copy the <strong>TrxID</strong>.</li>
-                        </ol>
-                      )}
-                    </div>
-
-                    {/* Form Fields: Sender Number & TrxID */}
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs font-bold text-gray-900 mb-1.5">
-                          Your Sender {activePayment.name} Number / Account <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={senderNumber}
-                          onChange={(e) => {
-                            const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, "");
-                            setSenderNumber(clean);
-                          }}
-                          placeholder="e.g. 017XXXXXXXX"
-                          maxLength={30}
-                          className="w-full font-mono rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 focus:border-(--primary) focus:ring-1 focus:ring-(--primary) outline-none transition-all"
-                        />
-                        <p className="mt-1 text-[11px] text-gray-400">
-                          Account/mobile number (letters and digits only, e.g. 0-9, a-z, A-Z).
-                        </p>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-gray-900 mb-1.5">
-                          Transaction ID (TrxID) <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={trxId}
-                          onChange={(e) => {
-                            const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-                            setTrxId(clean);
-                          }}
-                          placeholder="e.g. BL7A982K1Q"
-                          maxLength={35}
-                          className="w-full font-mono uppercase tracking-wider rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 focus:border-(--primary) focus:ring-1 focus:ring-(--primary) outline-none transition-all"
-                        />
-                        <p className="mt-1 text-[11px] text-gray-400">
-                          Found in the confirmation SMS or statement (letters and digits only).
-                        </p>
-                      </div>
-
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label className="block text-xs font-bold text-gray-900">
-                            Order Note / Remarks (Optional)
-                          </label>
-                          <span
-                            className={`text-[10px] font-mono ${
-                              customerNote.length >= 90
-                                ? "text-amber-600 font-bold"
-                                : "text-gray-400"
-                            }`}
-                          >
-                            {customerNote.length}/100
-                          </span>
-                        </div>
-                        <textarea
-                          rows={2}
-                          maxLength={100}
-                          value={customerNote}
-                          onChange={(e) => setCustomerNote(e.target.value.slice(0, 100))}
-                          placeholder="Any specific delivery instructions or custom details (max 100 characters)..."
-                          className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 focus:border-(--primary) focus:ring-1 focus:ring-(--primary) outline-none transition-all resize-none"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Column: Order Summary (5 Cols) */}
+                {/* Left Column: Order Summary (5 Cols) */}
                 <div className="lg:col-span-5 space-y-6">
-                  <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-xs space-y-5 sticky top-24">
+                  <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-xs space-y-5 lg:sticky lg:top-24">
                     <h2 className="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">
                       Order Summary ({cartItems.length} {cartItems.length === 1 ? "item" : "items"})
                     </h2>
@@ -629,38 +378,265 @@ export default function CheckoutPage() {
                       <div className="flex items-center justify-between text-gray-600">
                         <span>Subtotal</span>
                         <span className="font-bold text-gray-900">৳{subtotal.toFixed(2)}</span>
-                      </div>                      
+                      </div>
                       <div className="border-t border-gray-100 pt-3 flex items-center justify-between text-sm font-extrabold text-gray-900">
                         <span>Total Payable</span>
                         <span className="text-base text-gray-950 font-mono">
                           ৳{subtotal.toFixed(2)}
                         </span>
                       </div>
-                    </div>                    
+                    </div>
+                  </div>
+                </div>
 
-                    <button
-                      type="submit"
-                      disabled={isSubmitting || hasUnavailableItems}
-                      className={`w-full flex items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-bold transition-all ${
-                        hasUnavailableItems
-                          ? "bg-gray-200 text-gray-500 border border-gray-300 cursor-not-allowed"
-                          : "bg-(--primary) text-white shadow-xs hover:bg-(--primary-hover) active:scale-98 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
-                      }`}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <LuLoader className="h-4 w-4 animate-spin" />
-                          <span>Verifying & Submitting...</span>
-                        </>
-                      ) : hasUnavailableItems ? (
-                        <span>Remove Unavailable Items to Order</span>
-                      ) : (
-                        <>
-                          <FiLock className="h-4 w-4" />
-                          <span>Confirm & Place Order</span>
-                        </>
+                {/* Right Column: Dynamic Payment Methods (7 Cols) */}
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-xs">
+                    <div className="flex items-center gap-2.5 border-b border-gray-100 pb-4 mb-4">
+                      <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
+                        <FiLock className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h2 className="text-sm font-bold text-gray-900">
+                          Payment Method ({activePayment?.name || "Select Gateway"})
+                        </h2>
+                        <p className="text-xs text-gray-500">
+                          Send payment to our verified account and enter transaction details below
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Dynamic Method Tabs */}
+                    {loadingMethods ? (
+                      <div className="py-6 flex items-center justify-center gap-2 text-xs text-gray-400">
+                        <LuLoader className="h-4 w-4 animate-spin text-(--primary)" />
+                        <span>Loading available payment methods...</span>
+                      </div>
+                    ) : paymentMethods.length === 0 ? (
+                      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs mb-5">
+                        No active payment methods currently available. Please contact store support.
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2.5 mb-5">
+                        {paymentMethods.map((method) => {
+                          const isSelected = method._id === activePayment?._id;
+                          const brandColor = method.color || "#10B981";
+
+                          return (
+                            <button
+                              key={method._id}
+                              type="button"
+                              onClick={() => setSelectedMethodId(method._id)}
+                              className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl border-2 transition-all cursor-pointer font-bold text-xs ${
+                                isSelected
+                                  ? "shadow-xs ring-1"
+                                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
+                              }`}
+                              style={
+                                isSelected
+                                  ? {
+                                      borderColor: brandColor,
+                                      backgroundColor: `${brandColor}0D`,
+                                      color: brandColor,
+                                      ringColor: `${brandColor}40`,
+                                    }
+                                  : {}
+                              }
+                            >
+                              {method.logo ? (
+                                <span className="relative h-5 w-6 shrink-0 flex items-center justify-center">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={method.logo}
+                                    alt={method.name}
+                                    className="max-h-full max-w-full object-contain"
+                                  />
+                                </span>
+                              ) : (
+                                <span
+                                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: brandColor }}
+                                />
+                              )}
+                              <span>{method.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Number Display Box */}
+                    <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                          {activePayment.name} {activePayment.typeLabel || activePayment.type || ""}
+                        </span>
+                        <div className="text-xl font-mono font-extrabold text-gray-900 tracking-wider mt-0.5">
+                          {activePayment.number}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleCopyNumber}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-gray-300 text-xs font-bold text-gray-800 shadow-xs hover:bg-gray-100 transition-colors cursor-pointer"
+                      >
+                        {copiedNumber ? (
+                          <>
+                            <FiCheck className="h-3.5 w-3.5 text-emerald-600" />
+                            <span className="text-emerald-700">Copied!</span>
+                          </>
+                        ) : (
+                          <>
+                            <FiCopy className="h-3.5 w-3.5 text-gray-500" />
+                            <span>Copy Number</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Collapsible Q&A-Style How to Pay Accordion (Hidden by default) */}
+                    <div className="mb-6 rounded-2xl bg-blue-50/70 border border-blue-100 text-blue-900 text-xs overflow-hidden">
+                      <button
+                        type="button"
+                        aria-expanded={isHowToPayOpen}
+                        onClick={() => setIsHowToPayOpen((prev) => !prev)}
+                        className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-blue-100/50 transition-colors cursor-pointer"
+                      >
+                        <span className="font-bold flex items-center gap-2 text-blue-950">
+                          <FiInfo className="h-4 w-4 text-blue-600 shrink-0" />
+                          <span>How to Pay ({activePayment.name})?</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 shrink-0">
+                          <span>{isHowToPayOpen ? "Hide" : "View Steps"}</span>
+                          <FiChevronDown
+                            className={`h-4 w-4 text-blue-600 transition-transform duration-200 ${
+                              isHowToPayOpen ? "rotate-180" : ""
+                            }`}
+                          />
+                        </span>
+                      </button>
+
+                      {isHowToPayOpen && (
+                        <div className="px-4 pb-4 pt-3 border-t border-blue-200/60">
+                          {activePayment.instructions ? (
+                            <div className="text-blue-900 whitespace-pre-line leading-relaxed font-sans text-xs">
+                              {activePayment.instructions}
+                            </div>
+                          ) : (
+                            <ol className="list-decimal list-inside space-y-1 text-blue-800">
+                              <li>
+                                Open your <strong>{activePayment.name}</strong> App or dial USSD code.
+                              </li>
+                              <li>
+                                Select <strong>{activePayment.typeLabel || "Send Money"}</strong> and paste the number:{" "}
+                                <code className="font-mono bg-blue-100 px-1 rounded">
+                                  {activePayment.number}
+                                </code>
+                                .
+                              </li>
+                              <li>
+                                Enter the exact total amount:{" "}
+                                <strong className="font-mono">৳{subtotal.toFixed(2)}</strong>.
+                              </li>
+                              <li>
+                                Complete the transaction and copy the <strong>TrxID</strong>.
+                              </li>
+                            </ol>
+                          )}
+                        </div>
                       )}
-                    </button>
+                    </div>
+
+                    {/* Form Fields: Sender Number & TrxID */}
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                        <div>
+                          <label className="block text-xs font-bold text-gray-900 mb-1.5">
+                            Your Sender {activePayment.name} Number / Account <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={senderNumber}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, "");
+                              setSenderNumber(clean);
+                            }}
+                            placeholder="e.g. 017XXXXXXXX"
+                            maxLength={30}
+                            className="w-full font-mono rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 focus:border-(--primary) focus:ring-1 focus:ring-(--primary) outline-none transition-all"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-gray-900 mb-1.5">
+                            Transaction ID (TrxID) <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={trxId}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+                              setTrxId(clean);
+                            }}
+                            placeholder="e.g. BL7A982K1Q"
+                            maxLength={35}
+                            className="w-full font-mono uppercase tracking-wider rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 focus:border-(--primary) focus:ring-1 focus:ring-(--primary) outline-none transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="block text-xs font-bold text-gray-900">
+                            Order Note / Remarks (Optional)
+                          </label>
+                          <span
+                            className={`text-[10px] font-mono ${
+                              customerNote.length >= 90
+                                ? "text-amber-600 font-bold"
+                                : "text-gray-400"
+                            }`}
+                          >
+                            {customerNote.length}/100
+                          </span>
+                        </div>
+                        <textarea
+                          rows={2}
+                          maxLength={100}
+                          value={customerNote}
+                          onChange={(e) => setCustomerNote(e.target.value.slice(0, 100))}
+                          placeholder="Any specific delivery instructions or custom details (max 100 characters)..."
+                          className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 focus:border-(--primary) focus:ring-1 focus:ring-(--primary) outline-none transition-all resize-none"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting || hasUnavailableItems}
+                        className={`flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-bold transition-all mt-2 ${
+                          hasUnavailableItems
+                            ? "bg-gray-200 text-gray-500 border border-gray-300 cursor-not-allowed"
+                            : "bg-(--primary) text-white shadow-xs hover:bg-(--primary-hover) active:scale-98 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                        }`}
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <LuLoader className="h-4 w-4 animate-spin" />
+                            <span>Verifying & Submitting...</span>
+                          </>
+                        ) : hasUnavailableItems ? (
+                          <span>Remove Unavailable Items to Order</span>
+                        ) : (
+                          <>
+                            <FiLock className="h-4 w-4" />
+                            <span>Confirm & Place Order</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

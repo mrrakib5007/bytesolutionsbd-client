@@ -3,12 +3,13 @@
 import { updateTag, revalidatePath } from "next/cache";
 
 /**
- * Immediately expires Next.js server cache for all product pages & sitemap
+ * Immediately expires Next.js server cache for all product pages, category counts & sitemap
  * while keeping Static/ISR + Partial Prerendering SEO intact.
  */
 export async function revalidateProductsCache(slug) {
   try {
     updateTag("products");
+    updateTag("categories");
 
     if (slug && typeof slug === "string") {
       updateTag(`product-${slug}`);
@@ -21,6 +22,21 @@ export async function revalidateProductsCache(slug) {
     revalidatePath("/sitemap.xml");
   } catch (err) {
     console.error("Failed to revalidate products cache:", err);
+  }
+}
+
+/**
+ * Immediately expires Next.js server cache for homepage & storefront categories.
+ */
+export async function revalidateCategoriesCache() {
+  try {
+    updateTag("categories");
+    updateTag("products");
+
+    revalidatePath("/", "page");
+    revalidatePath("/products", "page");
+  } catch (err) {
+    console.error("Failed to revalidate categories cache:", err);
   }
 }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FaWhatsapp } from "react-icons/fa";
+import { useCart } from "@/context/CartContext";
 
 /**
  * Floating WhatsApp Support Button Component
@@ -10,6 +11,7 @@ import { FaWhatsapp } from "react-icons/fa";
  */
 export default function FloatingWhatsApp() {
   const [isHovered, setIsHovered] = useState(false);
+  const { isCartOpen } = useCart();
   const whatsappNumber = "8801991465007";
   const defaultMessage = encodeURIComponent(
     "Hello Byte Solutions BD! I need some support."
@@ -19,7 +21,9 @@ export default function FloatingWhatsApp() {
   return (
     <aside
       aria-label="WhatsApp Support"
-      className="fixed bottom-6 right-6 z-50 flex items-center"
+      className={`fixed bottom-6 right-6 z-30 flex items-center transition-opacity duration-200 ${
+        isCartOpen ? "opacity-0 pointer-events-none" : "opacity-100"
+      }`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >

@@ -1,129 +1,147 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { 
-  FiArrowRight, 
-  FiSend, 
-  FiPenTool, 
-  FiBriefcase, 
-  FiCpu, 
-  FiShield, 
-  FiTv, 
+import {
+  FiArrowRight,
+  FiSend,
+  FiPenTool,
+  FiBriefcase,
+  FiCpu,
+  FiShield,
+  FiTv,
   FiCode,
-  FiDatabase,    
+  FiDatabase,
   FiGrid,
+  FiPackage,
+  FiTag,
+  FiLayers,
+  FiGlobe,
+  FiZap,
+  FiSmartphone,
+  FiMonitor,
 } from "react-icons/fi";
 import SectionHeading from "@/components/Shared/SectionHeading";
 
-const categories = [
-  {
-    slug: "marketing-tools",
-    title: "Marketing Tools",
-    itemCount: "18+ Products",
-    href: "/products?category=Marketing+Tools",
-    icon: FiSend,
-  },
-  {
-    slug: "software-apps",
-    title: "Software & Apps",
-    itemCount: "25+ Products",
-    href: "/products?category=Software+%26+Apps",
-    icon: FiGrid,
-  },
-  {
-    slug: "ai-tools",
-    title: "AI Tools",
-    itemCount: "14+ Products",
-    href: "/products?category=AI+Tools",
-    icon: FiCpu,
-  },
-  {
-    slug: "security-vpn",
-    title: "Security & VPN",
-    itemCount: "12+ Products",
-    href: "/products?category=Security+%26+VPN",
-    icon: FiShield,
-  },
-  {
-    slug: "design-creative",
-    title: "Design & Creative",
-    itemCount: "25+ Products",
-    href: "/products?category=Design+%26+Creative",
-    icon: FiPenTool,
-  },
-  {
-    slug: "office-productivity",
-    title: "Office & Productivity",
-    itemCount: "32+ Products",
-    href: "/products?category=Office+%26+Productivity",
-    icon: FiBriefcase,
-  },
-  {
-    slug: "developer-tools",
-    title: "Developer Tools",
-    itemCount: "16+ Products",
-    href: "/products?category=Developer+Tools",
-    icon: FiCode,
-  },
-  {
-    slug: "streaming-entertainment",
-    title: "Streaming",
-    itemCount: "20+ Products",
-    href: "/products?category=Streaming",
-    icon: FiTv,
-  },
-  {
-    slug: "cloud-storage",
-    title: "Cloud & Storage",
-    itemCount: "10+ Products",
-    href: "/products?category=Cloud+%26+Storage",
-    icon: FiDatabase,
-  },
-];
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-export default function CategorySection() {
+export const CATEGORY_ICON_MAP = {
+  FiSend,
+  FiGrid,
+  FiCpu,
+  FiShield,
+  FiPenTool,
+  FiBriefcase,
+  FiCode,
+  FiTv,
+  FiDatabase,
+  FiPackage,
+  FiTag,
+  FiLayers,
+  FiGlobe,
+  FiZap,
+  FiSmartphone,
+  FiMonitor,
+};
+
+export default function CategorySection({ initialCategories = [] }) {
+  const [fetchedCategories, setFetchedCategories] = useState([]);
+  const [loading, setLoading] = useState(initialCategories.length === 0);
+
+  useEffect(() => {
+    if (initialCategories.length > 0) return;
+
+    let isMounted = true;
+
+    fetch(`${API_BASE_URL}/categories`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!isMounted) return;
+        const list = Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data)
+          ? data
+          : [];
+        if (list.length > 0) {
+          setFetchedCategories(list);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load categories from API:", error);
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [initialCategories.length]);
+
+  const categories =
+    initialCategories.length > 0 ? initialCategories : fetchedCategories;
+
   const displayedCategories = categories.slice(0, 10);
   const hasMoreCategories = categories.length > 10;
 
   return (
     <section className="py-12 sm:py-16 lg:py-20 bg-neutral-50/60">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          badge="Categories"
-          title="Browse by Category"
-        />
+        <SectionHeading badge="Categories" title="Browse by Category" />
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 lg:gap-5">
-          {displayedCategories.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.slug}
-                href={item.href}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-(--primary)/40 hover:shadow-lg active:scale-98"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-(--primary)/10 text-(--primary) transition-all duration-300 group-hover:bg-(--primary) group-hover:text-white">
-                    <Icon className="h-5 w-5" />
+        {loading ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 lg:gap-5">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-32 w-full animate-pulse rounded-2xl bg-gray-200/60"
+              />
+            ))}
+          </div>
+        ) : displayedCategories.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 lg:gap-5">
+            {displayedCategories.map((item) => {
+              const title = item.name || item.title || "Category";
+              const Icon = CATEGORY_ICON_MAP[item.icon] || FiGrid;
+              const count = Number(item.productCount) || 0;
+              const countLabel =
+                typeof item.productCount === "number"
+                  ? `${count} ${count === 1 ? "Product" : "Products"}`
+                  : item.itemCount || "Explore Products";
+
+              return (
+                <Link
+                  key={item._id || item.slug || title}
+                  href={`/products?category=${encodeURIComponent(title)}`}
+                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-(--primary)/40 hover:shadow-lg active:scale-98"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-(--primary)/10 text-(--primary) transition-all duration-300 group-hover:bg-(--primary) group-hover:text-white">
+                      <Icon className="h-5 w-5" />
+                    </div>
+
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 opacity-0 transition-all duration-200 group-hover:opacity-100 group-hover:text-(--primary) group-hover:translate-x-0.5">
+                      <FiArrowRight className="h-3.5 w-3.5" />
+                    </span>
                   </div>
 
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 opacity-0 transition-all duration-200 group-hover:opacity-100 group-hover:text-(--primary) group-hover:translate-x-0.5">
-                    <FiArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-
-                <div className="mt-4 sm:mt-5">
-                  <h3 className="text-sm font-bold text-neutral-900 group-hover:text-(--primary) transition-colors duration-200 sm:text-base line-clamp-1">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-neutral-500">
-                    {item.itemCount}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                  <div className="mt-4 sm:mt-5">
+                    <h3 className="text-sm font-bold text-neutral-900 group-hover:text-(--primary) transition-colors duration-200 sm:text-base line-clamp-1">
+                      {title}
+                    </h3>
+                    <p className="mt-1 text-xs text-neutral-500">{countLabel}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-gray-200 bg-white py-10 text-center text-sm text-gray-500">
+            No categories available right now.
+          </div>
+        )}
 
         {hasMoreCategories && (
           <div className="mt-8 flex justify-center sm:mt-10 lg:mt-12">

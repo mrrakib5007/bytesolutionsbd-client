@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import {
   FiX,
@@ -14,7 +14,10 @@ import {
 } from "react-icons/fi";
 import toast from "react-hot-toast";
 import { uploadImageToImgBB } from "@/utils/uploadImage";
-import { revalidateProductsCache } from "@/app/actions/revalidate";
+import {
+  revalidateProductsCache,
+  revalidateCategoriesCache,
+} from "@/app/actions/revalidate";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -114,6 +117,101 @@ function ProductForm({ product, onClose, onSuccess }) {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+
+  // Dynamic categories from backend API + inline quick-add category state
+  const [serverCategories, setServerCategories] = useState([]);
+  const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [creatingCategory, setCreatingCategory] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+
+    fetch(`${API_BASE_URL}/admin/categories`, {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (ignore) return;
+        if (data?.success && Array.isArray(data.data) && data.data.length > 0) {
+          setServerCategories(data.data);
+          if (!isEditing) {
+            setFormData((prev) => {
+              const hasMatch = data.data.some((c) => c.name === prev.category);
+              return hasMatch ? prev : { ...prev, category: data.data[0].name };
+            });
+          }
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      ignore = true;
+    };
+  }, [isEditing]);
+
+  const categoryOptions = useMemo(() => {
+    const baseList =
+      serverCategories.length > 0
+        ? serverCategories.map((c) => c.name).filter(Boolean)
+        : PRESET_CATEGORIES;
+
+    const unique = [];
+    const seen = new Set();
+    for (const name of baseList) {
+      const key = name.trim().toLowerCase();
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        unique.push(name.trim());
+      }
+    }
+
+    if (
+      formData.category &&
+      !seen.has(formData.category.trim().toLowerCase())
+    ) {
+      unique.push(formData.category.trim());
+    }
+
+    return unique;
+  }, [serverCategories, formData.category]);
+
+  const handleQuickCreateCategory = async () => {
+    const cleanName = newCategoryName.trim();
+    if (!cleanName) {
+      toast.error("Please enter a category name.");
+      return;
+    }
+
+    try {
+      setCreatingCategory(true);
+      const res = await fetch(`${API_BASE_URL}/admin/categories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name: cleanName, icon: "FiGrid", isActive: true }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Failed to add category.");
+      }
+
+      const created = data.data;
+      setServerCategories((prev) => [...prev, created]);
+      setFormData((prev) => ({ ...prev, category: created.name }));
+      setNewCategoryName("");
+      setShowNewCategoryInput(false);
+      await revalidateCategoriesCache();
+      toast.success(`Category "${created.name}" created and selected!`);
+    } catch (err) {
+      toast.error(err.message || "Could not create category.");
+    } finally {
+      setCreatingCategory(false);
+    }
+  };
 
   // Title change with auto-slug
   const handleTitleChange = (e) => {
@@ -377,10 +475,20 @@ function ProductForm({ product, onClose, onSuccess }) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                Category
-              </label>
-              <div className="space-y-1.5">
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold text-gray-700">
+                  Category
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowNewCategoryInput((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-(--primary) hover:underline cursor-pointer"
+                >
+                  <FiPlus className="h-3 w-3" />
+                  <span>{showNewCategoryInput ? "Cancel" : "Add New Category"}</span>
+                </button>
+              </div>
+              <div className="space-y-2">
                 <select
                   value={formData.category}
                   onChange={(e) =>
@@ -388,12 +496,39 @@ function ProductForm({ product, onClose, onSuccess }) {
                   }
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary)/30 focus:border-(--primary)"
                 >
-                  {PRESET_CATEGORIES.map((cat) => (
+                  {categoryOptions.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
                   ))}
                 </select>
+
+                {showNewCategoryInput && (
+                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-gray-50 border border-gray-200">
+                    <input
+                      type="text"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleQuickCreateCategory();
+                        }
+                      }}
+                      placeholder="New category name..."
+                      maxLength={60}
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-(--primary)"
+                    />
+                    <button
+                      type="button"
+                      disabled={creatingCategory}
+                      onClick={handleQuickCreateCategory}
+                      className="px-3 py-1.5 rounded-lg bg-(--primary) hover:bg-(--primary-hover) text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                      {creatingCategory ? "Adding..." : "Add"}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

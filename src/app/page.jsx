@@ -80,13 +80,37 @@ async function getProducts() {
   return [];
 }
 
+async function getCategories() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/categories`, {
+      next: { revalidate: 60, tags: ["categories", "products"] },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.data)) {
+        return data.data;
+      }
+      if (Array.isArray(data)) {
+        return data;
+      }
+    }
+  } catch (error) {
+    console.error("Failed to fetch categories on homepage:", error);
+  }
+
+  return [];
+}
+
 export default async function Home() {
-  const products = await getProducts();
+  const [products, categories] = await Promise.all([
+    getProducts(),
+    getCategories(),
+  ]);
 
   return (
     <div>
       <BannerSection />
-      <CategorySection />
+      <CategorySection initialCategories={categories} />
       <FeaturedProductsSection initialProducts={products} />
       <FloatingWhatsApp />
     </div>
