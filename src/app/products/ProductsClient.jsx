@@ -30,23 +30,34 @@ export default function ProductsClient({
   // Read category parameter from URL (e.g. ?category=Marketing+Tools or ?category=marketing-tools)
   const categoryParam = searchParams.get("category");
 
-  // Collect unique categories from server categories list + active products
+  // Collect unique categories that have at least one product (preserving server category order)
   const productCategories = useMemo(() => {
+    const normalize = (val) =>
+      val.toLowerCase().replace(/[-_]/g, " ").replace(/\s+/g, " ").trim();
+
+    const activeProductCategoryKeys = new Set();
+    initialProducts.forEach((p) => {
+      const name = (p?.category || "").trim();
+      if (name) activeProductCategoryKeys.add(normalize(name));
+    });
+
     const seen = new Set();
     const list = [];
 
     initialCategories.forEach((c) => {
       const name = (c?.name || "").trim();
-      if (name && !seen.has(name.toLowerCase())) {
-        seen.add(name.toLowerCase());
+      const key = normalize(name);
+      if (name && activeProductCategoryKeys.has(key) && !seen.has(key)) {
+        seen.add(key);
         list.push(name);
       }
     });
 
     initialProducts.forEach((p) => {
       const name = (p?.category || "").trim();
-      if (name && !seen.has(name.toLowerCase())) {
-        seen.add(name.toLowerCase());
+      const key = normalize(name);
+      if (name && !seen.has(key)) {
+        seen.add(key);
         list.push(name);
       }
     });
@@ -178,7 +189,7 @@ export default function ProductsClient({
 
   return (
     <div className="min-h-screen bg-slate-50/50 pb-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4">
         {/* Header Row: Title & Search Bar */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3">
           <div>
@@ -189,7 +200,7 @@ export default function ProductsClient({
               <span className="text-gray-300">»</span>
               <span className="font-semibold text-(--primary)">All Products</span>
             </nav>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-900">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-gray-900">
               Explore Our <span className="gradient-text">Software & Tools</span>
             </h1>
           </div>
@@ -222,7 +233,7 @@ export default function ProductsClient({
         {/* Controls Bar: Category Pills + Sort/Count */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-y border-gray-200/80 py-2.5 mb-6">
           {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+          <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
             {categories.map((cat) => {
               const isActive = selectedCategory.toLowerCase() === cat.toLowerCase();
               return (
