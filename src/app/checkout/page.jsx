@@ -31,8 +31,6 @@ const FALLBACK_PAYMENT_METHODS = [
     number: "01834923304",
     color: "#E2136E",
     logo: "https://i.ibb.co.com/k6FkHh7/bkash.png",
-    instructions:
-      "1. Open your bKash Mobile App or dial *247#.\n2. Choose 'Send Money' option.\n3. Enter our bKash Personal Number: 01834923304.\n4. Enter the exact Total Order Amount.\n5. Enter reference (e.g., your name or order).\n6. Enter your PIN to confirm the transaction.\n7. Copy the Transaction ID (TrxID) and enter it below.",
     isActive: true,
   },
   {
@@ -43,8 +41,6 @@ const FALLBACK_PAYMENT_METHODS = [
     number: "01834923304",
     color: "#F7931E",
     logo: "https://i.ibb.co.com/ycfgs7BG/nagad.png",
-    instructions:
-      "1. Open your Nagad Mobile App or dial *167#.\n2. Choose 'Send Money' option.\n3. Enter our Nagad Personal Number: 01834923304.\n4. Enter the exact Total Order Amount.\n5. Enter reference (e.g., your name or order).\n6. Enter your PIN to confirm the transaction.\n7. Copy the Transaction ID (TrxID) and enter it below.",
     isActive: true,
   },
 ];
@@ -519,12 +515,7 @@ export default function CheckoutPage() {
 
                       {isHowToPayOpen && (
                         <div className="px-4 pb-4 pt-3 border-t border-blue-200/60">
-                          {activePayment.instructions ? (
-                            <div className="text-blue-900 whitespace-pre-line leading-relaxed font-sans text-xs">
-                              {activePayment.instructions}
-                            </div>
-                          ) : (
-                            <ol className="list-decimal list-inside space-y-1 text-blue-800">
+                          <ol className="list-decimal list-inside space-y-1 text-blue-800">
                               <li>
                                 Open your <strong>{activePayment.name}</strong> App or dial USSD code.
                               </li>
@@ -543,7 +534,6 @@ export default function CheckoutPage() {
                                 Complete the transaction and copy the <strong>TrxID</strong>.
                               </li>
                             </ol>
-                          )}
                         </div>
                       )}
                     </div>

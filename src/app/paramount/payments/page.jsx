@@ -10,8 +10,6 @@ import {
   FiCopy,
   FiCheck,
   FiAlertCircle,
-  FiChevronDown,
-  FiChevronUp,
 } from "react-icons/fi";
 import { LuLoader } from "react-icons/lu";
 import PaymentMethodModal from "./PaymentMethodModal";
@@ -31,7 +29,6 @@ export default function AdminPaymentMethodsPage() {
   const [deleting, setDeleting] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
-  const [expandedInstructions, setExpandedInstructions] = useState({});
 
   // Fetch payment methods
   const fetchMethods = useCallback(async () => {
@@ -253,7 +250,6 @@ export default function AdminPaymentMethodsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {methods.map((method) => {
-            const isExpanded = expandedInstructions[method._id];
             const isToggling = togglingId === method._id;
 
             return (
@@ -331,65 +327,52 @@ export default function AdminPaymentMethodsPage() {
                     </div>
                   </div>
 
-                  {/* Account / Mobile Number Box */}
-                  <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/80 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
-                        Account / Number
-                      </span>
-                      <div className="font-mono font-bold text-sm text-gray-900 truncate">
-                        {method.number}
+                  {/* Account / Mobile Number Box (if present) */}
+                  {method.number && (
+                    <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/80 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                          Account / Number
+                        </span>
+                        <div className="font-mono font-bold text-sm text-gray-900 truncate">
+                          {method.number}
+                        </div>
                       </div>
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(method._id, method.number)}
-                      className="p-2 rounded-xl bg-white border border-gray-200 text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
-                      title="Copy number"
-                    >
-                      {copiedId === method._id ? (
-                        <FiCheck className="h-4 w-4 text-emerald-600" />
-                      ) : (
-                        <FiCopy className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Instructions snippet / toggle */}
-                  {method.instructions ? (
-                    <div className="rounded-2xl border border-gray-100 bg-slate-50/70 p-3 text-xs space-y-2">
                       <button
                         type="button"
-                        onClick={() =>
-                          setExpandedInstructions((prev) => ({
-                            ...prev,
-                            [method._id]: !prev[method._id],
-                          }))
-                        }
-                        className="w-full flex items-center justify-between text-[11px] font-bold text-gray-700 hover:text-gray-900 cursor-pointer"
+                        onClick={() => handleCopy(method._id, method.number)}
+                        className="p-2 rounded-xl bg-white border border-gray-200 text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+                        title="Copy number"
                       >
-                        <span>How to Pay Instructions</span>
-                        {isExpanded ? (
-                          <FiChevronUp className="h-3.5 w-3.5 text-gray-400" />
+                        {copiedId === method._id ? (
+                          <FiCheck className="h-4 w-4 text-emerald-600" />
                         ) : (
-                          <FiChevronDown className="h-3.5 w-3.5 text-gray-400" />
+                          <FiCopy className="h-4 w-4" />
                         )}
                       </button>
-
-                      {isExpanded ? (
-                        <p className="font-mono text-[11px] text-gray-600 whitespace-pre-line leading-relaxed pt-1 border-t border-gray-200/60">
-                          {method.instructions}
-                        </p>
-                      ) : (
-                        <p className="font-mono text-[11px] text-gray-500 truncate">
-                          {method.instructions.split("\n")[0]}
-                        </p>
-                      )}
                     </div>
-                  ) : (
-                    <div className="text-[11px] text-gray-400 italic">
-                      No instructions set.
+                  )}
+
+                  {/* QR Code Preview (if present) */}
+                  {method.qrImage && (
+                    <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200/80 flex items-center gap-3">
+                      <div className="h-12 w-12 rounded-xl bg-white border border-gray-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={method.qrImage}
+                          alt={`${method.name} QR`}
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 block">
+                          QR Code Enabled
+                        </span>
+                        <span className="text-xs text-gray-500 truncate block">
+                          Displayed on payment gateway
+                        </span>
+                      </div>
                     </div>
                   )}
 

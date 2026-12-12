@@ -19,6 +19,7 @@ export async function revalidateProductsCache(slug) {
     revalidatePath("/", "page");
     revalidatePath("/products", "page");
     revalidatePath("/products/[slug]", "page");
+    revalidatePath("/wa-sender-pro", "page");
     revalidatePath("/sitemap.xml");
   } catch (err) {
     console.error("Failed to revalidate products cache:", err);

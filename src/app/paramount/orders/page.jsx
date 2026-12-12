@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
 import OrderFulfillModal from "./OrderFulfillModal";
 import AdminOrderViewModal from "./AdminOrderViewModal";
+import PromotionOrdersTab from "./PromotionOrdersTab";
 import {
   FiSearch,
   FiRefreshCw,
@@ -18,6 +19,7 @@ import { MdEdit } from "react-icons/md";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function AdminOrdersPage() {
+  const [orderTab, setOrderTab] = useState("regular"); // "regular" | "promotion"
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("all"); // "all" | "pending" | "completed" | "cancelled"
@@ -124,15 +126,48 @@ export default function AdminOrdersPage() {
           </p>
         </div>
 
+        {orderTab === "regular" && (
+          <button
+            type="button"
+            onClick={fetchOrders}
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 shadow-2xs transition-colors cursor-pointer"
+          >
+            <FiRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+        )}
+      </div>
+
+      {/* Main Order Type Tabs: Regular Orders vs Promotion Orders */}
+      <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
         <button
           type="button"
-          onClick={fetchOrders}
-          className="inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 shadow-2xs transition-colors cursor-pointer"
+          onClick={() => setOrderTab("regular")}
+          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+            orderTab === "regular"
+              ? "bg-gray-900 text-white shadow-xs"
+              : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+          }`}
         >
-          <FiRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          <span>Refresh</span>
+          Regular Orders
+        </button>
+        <button
+          type="button"
+          onClick={() => setOrderTab("promotion")}
+          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+            orderTab === "promotion"
+              ? "bg-(--primary) text-white shadow-xs"
+              : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+          }`}
+        >
+          Promotion Orders
         </button>
       </div>
+
+      {orderTab === "promotion" ? (
+        <PromotionOrdersTab />
+      ) : (
+        <>
 
       {/* Filters & Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-gray-200/80 shadow-2xs">
@@ -482,6 +517,8 @@ export default function AdminOrdersPage() {
           }}
           onOrderUpdated={handleOrderUpdated}
         />
+      )}
+        </>
       )}
     </div>
   );
